@@ -1,39 +1,44 @@
-# Hartigan - EM (H-EM) : Improved Expectation Maximization for clustering
+# Hartigan-EM (H-EM) for clustering
 
-This project contains the implementation of the Hartigan-EM algorithm introduced in https://arxiv.org/pdf/2612.28302. 
+This repository contains an implementation of the [Hartigan-EM algorithm](https://arxiv.org/pdf/2612.28302).
 
-This brings the features of the Hartigan algorithm (a reweighed version of $k$-means improving the performance of it) to a setting where Expectation--Maximization (EM) would usually be used. 
+In $k$-means, Hartigan's algorithm evaluates the effect of moving one observation from one cluster to another by taking into account how both cluster centers change. H-EM applies the same idea to expectation-maximization (EM). It can improve the observed log-likelihood when EM stalls, particularly in high dimensions.
 
-This generalization helps improve the log-likelihood when EM stalls, which is particularly problematic in high dimensions.
+## General idea
 
-## General idea 
+Suppose the complete-data likelihood factorizes over observations as
 
-For a likelihood of the form 
-$$
-\Pi_{i=1}^n p_\theta (x_i,z_i),
-$$
-where $\theta$ is the shared parameter of interest and $z_i$ is the latent variable associated with the observation $x_i$, 
-we propose a new form of update on the classical Evidence Lower Bound, viz. 
-$$
-F(r,\theta) = \sum_{i=1}^n \mathbb{E}_{z_i\sim r_i} \log p_\theta (x_i,z_i) + H(r_i),
-$$
-where $H$ is the entropy.
-The algorithm, fixing a point $i$,starts from a set of  $r_1, \ldots, r_n$ and updates
-$$
-r_i^{new} = \arg\max_u \sup_\theta  \mathbb{E}_{z_i\sim u} \log p_\theta (x_i,z_i) + H(u)  \sum_{i\neq j} \mathbb{E}_{z_i\sim r_i} \log p_\theta (x_i,z_i) + H(r_i),
-$$
-where the maximas are over the acceptable sets. 
-After the update of the r_i's, either the global parameter $\theta$ is updated or other $r_j's$ are. 
+```math
+\prod_{i=1}^n p_\theta(x_i,z_i),
+```
 
+where $\theta$ is the shared model parameter and $z_i$ is the latent variable associated with observation $x_i$.
 
-For the Gaussian case, the maximization problem above can be dealt with via the concave-convex procedure (CCCP). 
-See the paper for more details.
+Let $r_i$ be a distribution over $z_i$ and let $H(r_i)$ denote its entropy. The evidence lower bound (ELBO) is
 
+```math
+F(r_1,\ldots,r_n;\theta)
+= \sum_{i=1}^n \left(
+\mathbb{E}_{z_i\sim r_i}\bigl[\log p_\theta(x_i,z_i)\bigr] + H(r_i)
+\right).
+```
+
+In the E-step, EM updates all the $r_i$ with $\theta$ held fixed. H-EM considers one observation $i$ at a time. For each candidate distribution $u$ replacing $r_i$, it refits $\theta$ using all observations while keeping the other distributions fixed. The resulting update is
+
+```math
+r_i^{\mathrm{new}}
+\in \underset{u}{\arg\max}\; \sup_{\theta}
+F(r_1,\ldots,r_{i-1},u,r_{i+1},\ldots,r_n;\theta).
+```
+
+After updating $r_i$, one can either update $\theta$ or proceed to another observation.
+
+For the Gaussian mixture model considered here, the concave-convex procedure (CCCP) can be used to tackle this optimization problem. See the [paper](https://arxiv.org/pdf/2612.28302) for details.
 
 ## Available code
 
-Currently, a notebook with an implementation for an isotropic Gaussian Mixture Model is available. More to come. 
+The notebook implements H-EM for a Gaussian mixture model with isotropic covariance matrices.
 
-## Available code
+## License
 
-MIT License © 2025 Your Name
+MIT
